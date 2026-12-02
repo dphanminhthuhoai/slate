@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<!-- dmath Slate, bản web v141 -->
-<script>window.SLATE_VER = 'v141';</script>
+<!-- dmath Slate, bản web v142 -->
+<script>window.SLATE_VER = 'v142';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <title>dmath Slate</title>
@@ -653,7 +653,7 @@ body.retro .buddyTog{background:#4f3929;color:var(--cream);border-color:rgba(0,0
   <div class="hint" id="hint"><strong>Đặt bút là viết</strong><span>Hai ngón tay để cuộn và phóng to. Vẽ một đoạn, một vòng tròn hay một mũi tên rồi giữ yên bút, hình tự nắn đẹp.</span></div>
 
   <div class="menu" id="menu" hidden>
-    <div><h3>Phiên bản</h3><p class="mver" id="mver"></p></div>
+    <div><h3>Phiên bản</h3><p class="mver" id="mver"></p><button class="row" id="aiKeyBtn" style="margin-top:8px">Mã Gemini <small>cho nút Làm đẹp chữ</small></button></div>
     <div><h3>Giao diện</h3><div class="chips">
       <button class="chip" data-skin="retro">Hoài niệm</button>
       <button class="chip" data-skin="modern">Hiện đại</button>
@@ -843,6 +843,12 @@ body.retro .buddyTog{background:#4f3929;color:var(--cream);border-color:rgba(0,0
     <div class="gf"><label for="ghToken">Mã khoá GitHub (chỉ lưu trong máy này)</label><input type="password" id="ghToken" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div class="chips"><button class="chip go" id="ghSave">Lưu</button><button class="chip" id="ghClose">Đóng</button></div>
   </div>
+  <div class="menu books" id="aisetup" hidden>
+    <h3 style="margin:0">Mã Gemini để làm đẹp chữ</h3>
+    <p class="rnote">"Làm đẹp chữ" gửi ảnh đoạn chữ thầy khoanh chọn cho Gemini (Google) đọc rồi thay bằng chữ gõ. Cần mạng và một mã Gemini của thầy, lấy miễn phí ở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Mã chỉ lưu trong máy này.</p>
+    <div class="gf"><label for="aiKey">Mã Gemini</label><input type="password" id="aiKey" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="chips"><button class="chip go" id="aiSave">Lưu</button><button class="chip" id="aiClose">Đóng</button></div>
+  </div>
   <div class="menu shapes" id="favEdit" hidden>
     <h3 style="margin:0">Chọn mục Hay dùng <small style="text-transform:none;letter-spacing:0;font-weight:400">· chạm để ghim hoặc bỏ ghim</small></h3>
     <div id="favAll" style="display:flex;flex-direction:column;gap:14px"></div>
@@ -859,6 +865,7 @@ body.retro .buddyTog{background:#4f3929;color:var(--cream);border-color:rgba(0,0
   </div>
 
   <div class="selbar" id="selbar" hidden>
+    <button id="selBeauty" class="go" title="Đổi chữ viết tay đang chọn thành chữ gõ đẹp (cần mạng và mã Gemini)">Aa Làm đẹp chữ</button>
     <button id="selDup" title="Nhân đôi">Nhân đôi</button>
     <button id="selFlipH" title="Lật ngang (đối xứng qua trục dọc)">⇋ Lật ngang</button>
     <button id="selFlipV" title="Lật dọc (đối xứng qua trục ngang)">⇅ Lật dọc</button>
@@ -6054,6 +6061,7 @@ function undo(){
   setSel([]);
   if (a.t === 'page') runPageOp(a, true);
   else if (a.t === 'set') strokes = a.a.slice();
+  else if (a.t === 'beaut') { strokes = a.sa.slice(); texts = a.ta.slice(); }   // làm đẹp chữ: trả lại nét tay
   else if (a.t === 'txt') applyText(a.a, (a.a || a.b).id);
   else if (a.t === 'iadd') images = images.filter(g => g !== a.g);
   else if (a.t === 'idel') images.splice(Math.min(a.i, images.length), 0, a.g);
@@ -6076,6 +6084,7 @@ function redo(){
   setSel([]);
   if (a.t === 'page') runPageOp(a, false);
   else if (a.t === 'set') strokes = a.b.slice();
+  else if (a.t === 'beaut') { strokes = a.sb.slice(); texts = a.tb.slice(); }
   else if (a.t === 'txt') applyText(a.b, (a.a || a.b).id);
   else if (a.t === 'iadd') images.push(a.g);
   else if (a.t === 'idel') images = images.filter(g => g !== a.g);
@@ -7600,6 +7609,69 @@ $('buddyTog').addEventListener('click', e => {
   $('pgAdd') && $('pgAdd').addEventListener('click', () => { const b = one(); if (b) { b.play('wave'); b.talk('page'); } });
 }
 $('mver').textContent = window.SLATE_VER ? 'Bản web ' + window.SLATE_VER + ' (mở app khi có mạng là tự lên bản mới)' : 'Bản thử trong Claude';   // số phiên bản do bản web ghi sẵn ở đầu trang
+/* ---------- Làm đẹp chữ (v142): khoanh chọn chữ viết tay → bấm "Aa Làm đẹp chữ" → Gemini đọc → thay bằng chữ gõ ----------
+   - Chỉ gửi ảnh các nét đang chọn (không gửi cả bảng). Cần mạng và mã Gemini (lưu trong máy, nhập ở ⋯ → Phiên bản → Mã Gemini).
+   - Chữ gõ đặt đúng chỗ đoạn cũ, cùng màu bút, cỡ chữ theo chiều cao dòng viết tay. Bấm Hoàn tác là trả lại nét tay.
+   - Sửa lời dặn cho Gemini ở BEAUTY_PROMPT; đổi mô hình ở BEAUTY_MODELS (thử lần lượt, nhớ mô hình chạy được). */
+const AI_KEY = 'dmath-slate-gemini', AI_MODEL = 'dmath-slate-gemini-model';
+const BEAUTY_MODELS = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-2.5-flash'];
+const BEAUTY_PROMPT = 'Ảnh là chữ viết tay tiếng Việt của một giáo viên Toán trên bảng. Hãy chép lại đúng từng chữ, giữ nguyên cách xuống dòng. ' +
+  'Sửa dấu tiếng Việt và lỗi chính tả do viết vội cho đúng, nhưng tuyệt đối không thêm, bớt hay diễn đạt lại nội dung. ' +
+  'Kí hiệu Toán đơn giản thì viết bằng kí tự thường (ví dụ x², √2, π, ≤, ≥, ≠, ∞, a/b). Chỉ trả về đúng phần chữ đã chép, không giải thích, không dùng dấu ``` hay $.';
+const aiKey = () => { try { return localStorage.getItem(AI_KEY) || ''; } catch (_) { return ''; } };
+function openAiSetup(){ $('menu').hidden = true; $('aiKey').value = aiKey(); $('aisetup').hidden = false; $('aiKey').focus(); }
+$('aiKeyBtn').onclick = openAiSetup;
+$('aiClose').onclick = () => { $('aisetup').hidden = true; };
+$('aiSave').onclick = () => { const k = $('aiKey').value.trim(); try { if (k) localStorage.setItem(AI_KEY, k); else localStorage.removeItem(AI_KEY); } catch (_) {} $('aisetup').hidden = true; toast(k ? 'Đã lưu mã Gemini trong máy này.' : 'Đã xoá mã Gemini.'); };
+function beautyImage(list, bb){                       // ảnh các nét đang chọn, trên nền bảng, rộng tối đa 1400 điểm ảnh
+  const pad = 16, w = bb[2] - bb[0] + 2 * pad, h = bb[3] - bb[1] + 2 * pad, k = Math.min(2, 1400 / Math.max(w, h));
+  const cv = document.createElement('canvas'); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
+  const g = cv.getContext('2d'); g.fillStyle = BOARDS[board].bg; g.fillRect(0, 0, cv.width, cv.height);
+  g.setTransform(k, 0, 0, k, (pad - bb[0]) * k, (pad - bb[1]) * k); for (const st of list) drawStroke(g, st);
+  return cv.toDataURL('image/png').split(',')[1];
+}
+async function geminiRead(b64){                       // gửi ảnh cho Gemini, trả về chữ đã chép; thử các mô hình cho tới khi có cái chạy được
+  const key = aiKey(); let last = null, saved = null; try { saved = localStorage.getItem(AI_MODEL); } catch (_) {}
+  const order = saved ? [saved, ...BEAUTY_MODELS.filter(m => m !== saved)] : BEAUTY_MODELS;
+  for (const m of order) {
+    let r;
+    try {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method:'POST', headers:{ 'Content-Type':'application/json', 'x-goog-api-key':key },
+        body:JSON.stringify({ contents:[{ parts:[{ text:BEAUTY_PROMPT }, { inline_data:{ mime_type:'image/png', data:b64 } }] }], generationConfig:{ temperature:0 } }) });
+    } catch (e) { throw new Error('Không kết nối được Gemini. Thầy kiểm tra mạng rồi thử lại.'); }
+    if (r.status === 404) { last = 'Không tìm thấy mô hình ' + m; continue; }                   // mô hình đã đổi tên: thử tên khác
+    if (r.status === 400 || r.status === 401 || r.status === 403) throw new Error('Mã Gemini không dùng được. Thầy kiểm tra lại mã ở ⋯ → Phiên bản → Mã Gemini.');
+    if (r.status === 429) throw new Error('Gemini đang báo hết lượt dùng. Thầy đợi một lát rồi thử lại.');
+    if (!r.ok) throw new Error('Gemini báo lỗi (' + r.status + '). Thầy thử lại sau.');
+    const j = await r.json(), t = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('').trim();
+    try { localStorage.setItem(AI_MODEL, m); } catch (_) {}
+    return t.replace(/^```[a-z]*\n?|```$/g, '').replace(/\$/g, '').trim();
+  }
+  throw new Error(last || 'Không gọi được Gemini.');
+}
+let beautyBusy = false;
+async function beautifySel(){
+  const list = sel.filter(st => st && st.pts), bb = selBB;
+  if (!list.length || !bb || beautyBusy) return;
+  if (!navigator.onLine) { toast('Làm đẹp chữ cần mạng. Thầy kết nối mạng rồi thử lại.'); return; }
+  if (!aiKey()) { openAiSetup(); return; }
+  beautyBusy = true; const btn = $('selBeauty'), lbl = btn.textContent; btn.textContent = 'Đang đọc chữ…'; btn.disabled = true;
+  try {
+    const text = await geminiRead(beautyImage(list, bb));
+    if (!text) { toast('Gemini không đọc ra chữ nào. Thầy thử khoanh lại gọn hơn.'); return; }
+    const lines = text.split('\n').length, hb = bb[3] - bb[1], wb = bb[2] - bb[0];
+    const cnt = {}; for (const st of list) { const k = st.slot + '|' + (st.col || ''); cnt[k] = (cnt[k] || 0) + 1; }   // màu dùng nhiều nhất trong đoạn
+    const [slotS, colS] = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0].split('|');
+    let size = clamp(Math.round(hb / (lines * 1.3)), 18, 140), t = measureText({ id:gid++, x:r1(bb[0]), y:r1(bb[1]), text, size, slot:+slotS, col:colS || undefined });
+    if (t.w > wb * 1.25 && t.w > 0) { size = clamp(Math.round(size * wb * 1.25 / t.w), 16, 140); t = measureText({ ...t, size }); }   // chữ gõ không rộng quá đoạn cũ nhiều
+    const sa = strokes.slice(), ta = texts.slice();
+    strokes = strokes.filter(st => !list.includes(st)); texts = [...texts, t];
+    undoStack.push({ t:'beaut', sa, sb:strokes.slice(), ta, tb:texts.slice() }); redoStack.length = 0;
+    setSel([]); $('hint').hidden = true; changed(); toast('Đã đổi thành chữ gõ. Sai chỗ nào thì chạm vào chữ để sửa, hoặc bấm Hoàn tác để lấy lại nét tay.');
+  } catch (e) { toast(e.message || String(e)); }
+  finally { beautyBusy = false; btn.textContent = lbl; btn.disabled = false; }
+}
+$('selBeauty').onclick = beautifySel;
 const SKIN_KEY = 'dmath-slate-skin';
 /* Biểu tượng riêng của kiểu Hoài niệm: bút = viên phấn, tẩy = bông lau bảng, sổ = cuốn vở có nhãn. Kiểu Hiện đại dùng lại hình gốc (cất trong ICON_KEEP). */
 const RETRO_ICONS = {
